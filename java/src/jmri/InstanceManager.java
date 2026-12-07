@@ -859,7 +859,7 @@ public final class InstanceManager {
     /**
      * Default constructor for the InstanceManager.
      */
-    public InstanceManager() {
+    private InstanceManager() {
         ServiceLoader.load(InstanceInitializer.class).forEach(provider ->
             provider.getInitalizes().forEach(cls -> {
                 this.initializers.put(cls, provider);
