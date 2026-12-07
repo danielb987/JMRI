@@ -8,7 +8,7 @@ import jmri.web.server.WebServer;
  * Application for running JMRI server functions without a graphical interface.
  * Goal is to run on very light hardware, such as a Raspberry Pi, without
  * requiring the overhead associated with display functions. Needs an existing
- * JMRI profile ID passed to program, e.g. 
+ * JMRI profile ID passed to program, e.g.
  *   <pre><code>JmriFaceless --profile=RPi.3d3f1dfc</code></pre>
  * NOTE: JMRI "server" functions based on ui components
  * (such as JmriJFrames) may need to be modified to check isHeadless() and
@@ -37,7 +37,6 @@ import jmri.web.server.WebServer;
  */
 public class JmriFaceless extends apps.AppsBase {
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JmriFaceless.class);
     public JmriFaceless(String[] args) {
         super("JmriFaceless", "JmriFacelessConfig3.xml", args);
     }
@@ -58,8 +57,15 @@ public class JmriFaceless extends apps.AppsBase {
     // Main entry point
     public static void main(String args[]) {
         System.setProperty("java.awt.headless", "true");
+
+        // JmriFaceless allows the system to be configured remotely, for
+        // example permissions and connections, if the permission setting
+        // allows it.
+        jmri.InstanceManager.allowRemoteConfiguration();
+
         JmriFaceless app = new JmriFaceless(args);
         app.start();
     }
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(JmriFaceless.class);
 }

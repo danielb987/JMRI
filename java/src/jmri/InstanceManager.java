@@ -79,6 +79,14 @@ import jmri.util.ThreadingUtil;
  */
 public final class InstanceManager {
 
+    // This variable is used during initialization of the InstanceManager to
+    // once and for all set the isAllowRemoteConfiguration variable.
+    // It should only be set by the JmriFaceless application.
+    private static boolean enableAllowRemoteConfiguration = false;
+
+    // Is remote configuration allowed?
+    private final boolean isRemoteConfigurationAllowed;
+
     // data members to hold contact with the property listeners
     private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
     private final Map<Class<?>, List<Object>> managerLists = Collections.synchronizedMap(new HashMap<>());
@@ -860,6 +868,9 @@ public final class InstanceManager {
      * Default constructor for the InstanceManager.
      */
     private InstanceManager() {
+        this.isRemoteConfigurationAllowed = enableAllowRemoteConfiguration;
+        log.info("Is remote configuration allowed? {}", isRemoteConfigurationAllowed ? "Yes" : "No");
+
         ServiceLoader.load(InstanceInitializer.class).forEach(provider ->
             provider.getInitalizes().forEach(cls -> {
                 this.initializers.put(cls, provider);
@@ -1033,6 +1044,27 @@ public final class InstanceManager {
     @Nonnull
     public static InstanceManager getDefault() {
         return LazyInstanceManager.getInstanceManager();
+    }
+
+    /**
+     * Allow remote configuration of the system, for example connections and
+     * permissions.
+     * This should only be used by the JmriFaceless application.
+     * It doesn't have any effect once the InstanceManager has been initialized.
+     */
+    @Nonnull
+    public static void allowRemoteConfiguration() {
+        enableAllowRemoteConfiguration = true;
+    }
+
+    /**
+     * Is remote configuration of the system allowed?
+     * If this is false, configuration of permissions and/or
+     * connections is not allowed even if the permission setting allows it.
+     * @return true if allowed, false otherwise
+     */
+    public boolean isRemoteConfigurationAllowed() {
+        return this.isRemoteConfigurationAllowed;
     }
 
     // support checking for overlapping intialization
