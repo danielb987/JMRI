@@ -7,7 +7,6 @@ import jmri.configurexml.JmriConfigureXmlException;
 import jmri.time.RateSetter;
 import jmri.time.TimeProvider;
 import jmri.time.TimeProviderManager;
-import jmri.time.configurexml.ZonedDateTimeXml;
 import jmri.time.implementation.InternalTimeProvider;
 import jmri.time.rate.configurexml.ChangeableDoubleRateXml;
 
@@ -32,7 +31,12 @@ public class InternalTimeProviderXml extends jmri.managers.configurexml.Abstract
 
         element.addContent(new Element("isRunning").addContent(p.isRunning() ? "yes" : "no"));
         ChangeableDoubleRateXml.store(p.getRate(), element);
-        ZonedDateTimeXml.store(p.getTime(), element);
+
+        // The time is not stored. Without the Setup Fast Clock option to set
+        // the time at start, the clock starts at the computer time, as with
+        // SimpleTimebase, and the panel file does not change at each store.
+        // The timebase element loads later and applies the start options to
+        // the current clock.
 
         return element;
     }
@@ -45,8 +49,11 @@ public class InternalTimeProviderXml extends jmri.managers.configurexml.Abstract
         TimeProvider tp = InstanceManager.getDefault(TimeProviderManager.class).getBySystemName(sys);
 
         if (tp == null) {
-            tp = new InternalTimeProvider(sys, uname);
-            InstanceManager.getDefault(TimeProviderManager.class).register(tp);
+            InternalTimeProvider newTimeProvider = new InternalTimeProvider(sys, uname).init();
+            // a new fast clock runs, as the internal clock that the manager makes does
+            newTimeProvider.start();
+            InstanceManager.getDefault(TimeProviderManager.class).register(newTimeProvider);
+            tp = newTimeProvider;
         }
 
         if (!Objects.equals(uname, tp.getUserName())) {
@@ -82,10 +89,6 @@ public class InternalTimeProviderXml extends jmri.managers.configurexml.Abstract
                     log.error("Rate is not a double: {}", elem.getTextTrim());
                     return false;
                 }
-            }
-
-            if (! ZonedDateTimeXml.load(shared, idt)) {
-                return false;
             }
 
             return true;

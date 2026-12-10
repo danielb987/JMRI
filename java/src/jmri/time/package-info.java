@@ -28,6 +28,12 @@
  * {@link jmri.time.implementation.DefaultTimebase} passes its calls on to the
  * current clock.
  * <p>
+ * A panel file stores each clock in the {@code timeProviders} element of its
+ * manager. The Setup Fast Clock settings go in the {@code timebase} element:
+ * the start options, the generator and the display options. They load after
+ * the clocks, and the start options apply to the current clock. A clock stores
+ * its rate and its running state, but not its time.
+ * <p>
  * Use clocks on the GUI thread; see
  * <a href="https://www.jmri.org/help/en/html/doc/Technical/Threads.shtml">JMRI threading</a>.
  */
