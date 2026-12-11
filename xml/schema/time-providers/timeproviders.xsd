@@ -28,8 +28,8 @@
             "
         >
 
-  <xs:include schemaLocation="http://jmri.org/xml/schema/time-providers/computer-time-provider-5.15.1.xsd"/>
-  <xs:include schemaLocation="http://jmri.org/xml/schema/time-providers/internal-time-provider-5.15.1.xsd"/>
+  <xs:include schemaLocation="http://jmri.org/xml/schema/time-providers/computer-time-provider-5.19.2.xsd"/>
+  <xs:include schemaLocation="http://jmri.org/xml/schema/time-providers/internal-time-provider-5.19.2.xsd"/>
 
     <xs:complexType name="TimeProvidersType">
       <xs:annotation>
