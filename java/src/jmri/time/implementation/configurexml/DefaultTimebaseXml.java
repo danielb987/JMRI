@@ -1,23 +1,16 @@
 package jmri.time.implementation.configurexml;
 
-import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeParseException;
-import java.util.Date;
-
 import jmri.InstanceManager;
 import jmri.Timebase;
-import jmri.Timebase.ClockInitialRunState;
-import jmri.TimebaseRateException;
-import jmri.configurexml.LoadAndStorePreferences;
 
 import org.jdom2.Element;
 
 /**
  * Store and load the Setup Fast Clock settings of a DefaultTimebase.
  * <p>
- * The settings are the start options, the hardware clock options and the
- * display options. The time providers store their own data.
+ * The settings are the hardware clock options and the display options. They
+ * do not belong to one time provider. The time providers store their own
+ * data, and the internal clock stores the start options.
  * <p>
  * The file uses the jmri.time words: the generator is the clock that the
  * others follow. The Timebase methods still say master: internalGenerator
@@ -36,14 +29,6 @@ public class DefaultTimebaseXml extends jmri.configurexml.AbstractXmlAdapter {
         Element element = new Element("timebase");
         element.setAttribute("class", this.getClass().getName());
 
-        element.addContent(new Element("clockInitialRunState").addContent(clock.getClockInitialRunState().name()));
-        element.addContent(new Element("startSetTime").addContent(yesNo(clock.getStartSetTime())));
-        if (!InstanceManager.getDefault(LoadAndStorePreferences.class).isExcludeTimebase()) {
-            ZonedDateTime startTime = ZonedDateTime.ofInstant(clock.getStartTime().toInstant(), ZoneId.systemDefault());
-            element.addContent(new Element("startTime").addContent(startTime.toString()));
-        }
-        element.addContent(new Element("setRateAtStart").addContent(yesNo(clock.getSetRateAtStart())));
-        element.addContent(new Element("startRate").addContent(Double.toString(clock.getStartRate())));
         element.addContent(new Element("internalGenerator").addContent(yesNo(clock.getInternalMaster())));
         if (!clock.getInternalMaster() && clock.getMasterName() != null) {
             element.addContent(new Element("generatorName").addContent(clock.getMasterName()));
@@ -58,8 +43,9 @@ public class DefaultTimebaseXml extends jmri.configurexml.AbstractXmlAdapter {
     }
 
     /**
-     * Load the settings in the same sequence as SimpleTimebaseXml, then open
-     * the clock window and start the hardware clocks.
+     * Load the settings, then open the clock window and start the hardware
+     * clocks. The internal clock loads before this and applies the start
+     * options.
      */
     @Override
     public boolean load(Element shared, Element perNode) {
@@ -91,58 +77,6 @@ public class DefaultTimebaseXml extends jmri.configurexml.AbstractXmlAdapter {
             clock.setShowStopButton(isYes(text));
         }
 
-        text = shared.getChildTextTrim("clockInitialRunState");
-        if (text != null) {
-            try {
-                ClockInitialRunState state = ClockInitialRunState.valueOf(text);
-                clock.setClockInitialRunState(state);
-                if (state != ClockInitialRunState.DO_NOTHING) {
-                    setRun(clock, state == ClockInitialRunState.DO_START);
-                }
-            } catch (IllegalArgumentException e) {
-                log.error("Unknown clock initial run state: {}", text);
-                result = false;
-            }
-        }
-
-        text = shared.getChildTextTrim("setRateAtStart");
-        if (text != null) {
-            clock.setSetRateAtStart(isYes(text));
-        }
-        text = shared.getChildTextTrim("startRate");
-        if (text != null) {
-            try {
-                clock.setStartRate(Double.parseDouble(text));
-                if (clock.getSetRateAtStart()) {
-                    clock.userSetRate(clock.getStartRate());
-                }
-            } catch (NumberFormatException e) {
-                log.error("Start rate is not a number: {}", text);
-                result = false;
-            } catch (TimebaseRateException e) {
-                // as for the run state and the time: the current clock can refuse the rate
-                log.warn("Start rate {} not applied: {}", text, e.getMessage());
-            }
-        }
-
-        boolean startSetTime = isYes(shared.getChildTextTrim("startSetTime"));
-        text = shared.getChildTextTrim("startTime");
-        if (text != null) {
-            try {
-                Date startTime = Date.from(ZonedDateTime.parse(text).toInstant());
-                clock.setStartSetTime(startSetTime, startTime);
-                if (startSetTime) {
-                    setTime(clock, startTime);
-                }
-            } catch (DateTimeParseException e) {
-                log.error("Start time is not a ZonedDateTime: {}", text);
-                result = false;
-            }
-        } else {
-            // the Exclude Timebase preference leaves out the start time, but not this option
-            clock.setStartSetTime(startSetTime, clock.getStartTime());
-        }
-
         text = shared.getChildTextTrim("startClockOption");
         if (text != null) {
             try {
@@ -169,22 +103,6 @@ public class DefaultTimebaseXml extends jmri.configurexml.AbstractXmlAdapter {
 
     private static boolean isYes(String text) {
         return "yes".equals(text);
-    }
-
-    private void setRun(Timebase clock, boolean run) {
-        try {
-            clock.setRun(run);
-        } catch (IllegalStateException e) {
-            log.warn("Start run state not applied: {}", e.getMessage());
-        }
-    }
-
-    private void setTime(Timebase clock, Date time) {
-        try {
-            clock.setTime(time);
-        } catch (IllegalStateException e) {
-            log.warn("Start time not applied: {}", e.getMessage());
-        }
     }
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DefaultTimebaseXml.class);

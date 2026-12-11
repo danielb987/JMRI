@@ -177,16 +177,19 @@ public class DefaultTimebaseTest extends TimebaseBehaviorTestBase {
     @Test
     public void testStoreKeepsSetupFastClockOptions(@TempDir File dir) throws IOException {
         JUnitUtil.initConfigureManager();
+        // the internal clock stores the start options; its manager was made before the configure manager
+        InstanceManager.getDefault(ConfigureManager.class).registerConfig(
+                InstanceManager.getDefault(InternalSystemConnectionMemo.class).getTimeProviderManager(), jmri.Manager.TIMEPROVIDERS);
         // the Timebase JMRI builds at startup, as a panel file store sees it
         Timebase startupClock = (Timebase) new DefaultInstanceInitializer().getDefault(Timebase.class);
         startupClock.setSetRateAtStart(false);
         File file = new File(dir, "clock.xml");
         InstanceManager.getDefault(ConfigureManager.class).storeConfig(file);
-        assertTrue(Files.readString(file.toPath()).contains("<setRateAtStart>no</setRateAtStart>"), "Set Fast Clock Rate option stored");
+        assertTrue(Files.readString(file.toPath()).contains("<setStartRate>no</setStartRate>"), "Set Fast Clock Rate option stored");
     }
 
     @Test
-    public void testDefaultTimebaseXmlStoresAndLoadsAllOptions() throws TimebaseRateException {
+    public void testStoresAndLoadsAllOptions() throws Exception {
         clock.setClockInitialRunState(Timebase.ClockInitialRunState.DO_STOP);
         clock.setStartSetTime(true, at(6, 30));
         clock.setSetRateAtStart(true);
@@ -196,6 +199,7 @@ public class DefaultTimebaseTest extends TimebaseBehaviorTestBase {
         clock.setCorrectHardware(true, false);
         clock.set12HourDisplay(true, false);
         clock.setShowStopButton(true);
+        Element providerElement = new InternalTimeProviderXml().store(internalClock());
         Element element = new DefaultTimebaseXml().store(clock);
 
         // set every option back, so the load must restore each one
@@ -210,6 +214,7 @@ public class DefaultTimebaseTest extends TimebaseBehaviorTestBase {
         clock.setShowStopButton(false);
         clock.userSetRate(1.0);
 
+        assertTrue(new InternalTimeProviderXml().load(providerElement, null), "clock loaded");
         assertTrue(new DefaultTimebaseXml().load(element, null), "loaded");
         assertEquals(Timebase.ClockInitialRunState.DO_STOP, clock.getClockInitialRunState(), "initial run state");
         assertFalse(clock.getRun(), "stopped at start");
@@ -228,24 +233,24 @@ public class DefaultTimebaseTest extends TimebaseBehaviorTestBase {
     }
 
     @Test
-    public void testDefaultTimebaseXmlLeavesTimeWhenNotSetAtStart() {
+    public void testStartTimeNotAppliedWhenNotSetAtStart() throws Exception {
         clock.setStartSetTime(false, at(6, 30));
-        Element element = new DefaultTimebaseXml().store(clock);
+        Element element = new InternalTimeProviderXml().store(internalClock());
         clock.setTime(at(9, 0));
         clock.setRun(false);
-        assertTrue(new DefaultTimebaseXml().load(element, null), "loaded");
+        assertTrue(new InternalTimeProviderXml().load(element, null), "loaded");
         assertEquals(at(6, 30), clock.getStartTime(), "start time kept for Setup Fast Clock");
         assertTrue(Math.abs(clock.getTime().getTime() - at(9, 0).getTime()) < 60_000, "time not changed to the start time");
     }
 
     @Test
-    public void testDefaultTimebaseXmlKeepsSetTimeOptionWithoutStartTime() {
+    public void testKeepsSetTimeOptionWithoutStartTime() throws Exception {
         // the Exclude Timebase preference stores no start time
         clock.setStartSetTime(true, at(6, 30));
-        Element element = new DefaultTimebaseXml().store(clock);
+        Element element = new InternalTimeProviderXml().store(internalClock());
         element.removeChild("startTime");
         clock.setStartSetTime(false, at(6, 30));
-        assertTrue(new DefaultTimebaseXml().load(element, null), "loaded");
+        assertTrue(new InternalTimeProviderXml().load(element, null), "loaded");
         assertTrue(clock.getStartSetTime(), "set time at start");
     }
 
@@ -271,14 +276,14 @@ public class DefaultTimebaseTest extends TimebaseBehaviorTestBase {
     }
 
     @Test
-    public void testDefaultTimebaseXmlLoadsWhenClockRefusesStartRate() {
+    public void testOutOfRangeStartRateIsSkipped() throws Exception {
         clock.setSetRateAtStart(true);
         clock.setStartRate(2.0);
-        Element element = new DefaultTimebaseXml().store(clock);
+        Element element = new InternalTimeProviderXml().store(internalClock());
         element.getChild("startRate").setText("-3.0");
-        assertTrue(new DefaultTimebaseXml().load(element, null), "a refused rate does not fail the load");
-        JUnitAppender.assertErrorMessageStartsWith("rate of -3.0 is out of reasonable range");
-        JUnitAppender.assertWarnMessageStartsWith("Start rate -3.0 not applied");
+        assertTrue(new InternalTimeProviderXml().load(element, null), "a bad start rate does not fail the load");
+        JUnitAppender.assertErrorMessageStartsWith("Stored start rate -3.0 is outside");
+        assertEquals(2.0, clock.getStartRate(), 0.0001, "start rate kept");
     }
 
     @Test
@@ -298,6 +303,10 @@ public class DefaultTimebaseTest extends TimebaseBehaviorTestBase {
         assertTrue(new DefaultTimebaseXml().load(timebaseElement, null), "loaded");
         assertEquals(4.0, clock.userGetRate(), 0.0001, "stored rate kept");
         assertFalse(clock.getRun(), "stored running state kept");
+    }
+
+    private InternalTimeProvider internalClock() {
+        return (InternalTimeProvider) InstanceManager.getDefault(TimeProviderManager.class).getCurrentTimeProvider();
     }
 
     private void setProviderRate(double rate) {

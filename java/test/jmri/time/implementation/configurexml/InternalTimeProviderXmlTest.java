@@ -25,6 +25,8 @@ public class InternalTimeProviderXmlTest {
 
     // store the clock, then change the rate to the given text, as a hand-edited file can have
     private Element storedWithRate(String rate) {
+        // without the start rate option, the clock keeps the stored rate
+        clock.setSetStartRate(false);
         Element element = new InternalTimeProviderXml().store(clock);
         element.getChild("rate").setText(rate);
         return element;
@@ -40,7 +42,9 @@ public class InternalTimeProviderXmlTest {
 
     @Test
     public void testSecondClockKeepsItsRateAndRunningState() throws Exception {
-        // the start options apply only to the current clock, so another clock keeps its own values
+        // without the start options, another clock keeps its own values
+        clock.setSetStartRun(false);
+        clock.setSetStartRate(false);
         clock.stop();
         ((RateSetter) clock.getRate()).setRate(3.0);
         Element element = new InternalTimeProviderXml().store(clock);

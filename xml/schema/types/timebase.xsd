@@ -40,19 +40,6 @@
       </xs:annotation>
       <!-- DefaultTimebaseXml stores child elements. SimpleTimebaseXml stored attributes. -->
       <xs:sequence>
-        <xs:element name="clockInitialRunState" minOccurs="0" maxOccurs="1">
-          <xs:simpleType>
-            <xs:restriction base="xs:string">
-              <xs:enumeration value="DO_START"/>
-              <xs:enumeration value="DO_STOP"/>
-              <xs:enumeration value="DO_NOTHING"/>
-            </xs:restriction>
-          </xs:simpleType>
-        </xs:element>
-        <xs:element name="startSetTime" type="yesNoType" minOccurs="0" maxOccurs="1"/>
-        <xs:element name="startTime" type="xs:string" minOccurs="0" maxOccurs="1"/>
-        <xs:element name="setRateAtStart" type="yesNoType" minOccurs="0" maxOccurs="1"/>
-        <xs:element name="startRate" type="xs:float" minOccurs="0" maxOccurs="1"/>
         <xs:element name="internalGenerator" type="yesNoType" minOccurs="0" maxOccurs="1"/>
         <xs:element name="generatorName" type="xs:string" minOccurs="0" maxOccurs="1"/>
         <xs:element name="synchronize" type="yesNoType" minOccurs="0" maxOccurs="1"/>
