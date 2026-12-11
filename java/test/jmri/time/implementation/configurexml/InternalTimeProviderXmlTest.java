@@ -2,6 +2,7 @@ package jmri.time.implementation.configurexml;
 
 import jmri.InstanceManager;
 import jmri.configurexml.JmriConfigureXmlException;
+import jmri.time.RateSetter;
 import jmri.time.TimeProvider;
 import jmri.time.TimeProviderManager;
 import jmri.time.implementation.InternalTimeProvider;
@@ -12,17 +13,57 @@ import org.jdom2.Element;
 import org.junit.jupiter.api.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tests for InternalTimeProviderXml. */
 public class InternalTimeProviderXmlTest {
 
     private InternalTimeProvider clock;
 
-    // store the clock, then change the stored rate to the given text
+    // store the clock, then change the rate to the given text, as a hand-edited file can have
     private Element storedWithRate(String rate) {
+        // without the start rate option, the clock keeps the stored rate
+        clock.setSetStartRate(false);
         Element element = new InternalTimeProviderXml().store(clock);
         element.getChild("rate").setText(rate);
         return element;
+    }
+
+    @Test
+    public void testStoreKeepsRunningAndRateButNotTime() {
+        Element element = new InternalTimeProviderXml().store(clock);
+        assertNotNull(element.getChild("isRunning"), "isRunning");
+        assertNotNull(element.getChild("rate"), "rate");
+        assertNull(element.getChild("zonedDateTime"), "zonedDateTime");
+    }
+
+    @Test
+    public void testSecondClockKeepsItsRateAndRunningState() throws Exception {
+        // without the start options, another clock keeps its own values
+        clock.setSetStartRun(false);
+        clock.setSetStartRate(false);
+        clock.stop();
+        ((RateSetter) clock.getRate()).setRate(3.0);
+        Element element = new InternalTimeProviderXml().store(clock);
+        element.getChild("systemName").setText("IUBreakClock");
+        new InternalTimeProviderXml().load(element, null);
+        TimeProvider loaded = InstanceManager.getDefault(TimeProviderManager.class).getBySystemName("IUBreakClock");
+        assertNotNull(loaded, "clock made by the load");
+        assertFalse(loaded.isRunning(), "stopped");
+        assertEquals(3.0, loaded.getRate().getRate(), 0.0001, "rate");
+    }
+
+    @Test
+    public void testClockMadeByLoadRuns() throws JmriConfigureXmlException {
+        Element element = new InternalTimeProviderXml().store(clock);
+        element.getChild("systemName").setText("IUSecondClock");
+        new InternalTimeProviderXml().load(element, null);
+        TimeProvider loaded = InstanceManager.getDefault(TimeProviderManager.class).getBySystemName("IUSecondClock");
+        assertNotNull(loaded, "clock made");
+        assertTrue(loaded.isRunning(), "running");
     }
 
     @Test
