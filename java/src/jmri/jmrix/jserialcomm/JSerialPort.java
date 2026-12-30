@@ -21,39 +21,8 @@ import jmri.util.SystemType;
  */
 public class JSerialPort implements SerialPort {
 
-//    public static final int LISTENING_EVENT_DATA_AVAILABLE = com.fazecast.jSerialComm.SerialPort.LISTENING_EVENT_DATA_AVAILABLE;
-//    public static final int ONE_STOP_BIT = com.fazecast.jSerialComm.SerialPort.ONE_STOP_BIT;
-//    public static final int NO_PARITY = com.fazecast.jSerialComm.SerialPort.NO_PARITY;
     private final com.fazecast.jSerialComm.SerialPort serialPort;
 
-    /*.*
-     * Enumerate the possible parity choices
-     *./
-    public enum Parity {
-        NONE(com.fazecast.jSerialComm.SerialPort.NO_PARITY),
-        EVEN(com.fazecast.jSerialComm.SerialPort.EVEN_PARITY),
-        ODD(com.fazecast.jSerialComm.SerialPort.ODD_PARITY);
-
-        private final int value;
-
-        Parity(int value) {
-            this.value = value;
-        }
-
-        public int getValue() {
-            return value;
-        }
-
-        public static Parity getParity(int parity) {
-            for (Parity p : Parity.values()) {
-                if (p.value == parity) {
-                    return p;
-                }
-            }
-            throw new IllegalArgumentException("Unknown parity");
-        }
-    }
-*/
     private JSerialPort(com.fazecast.jSerialComm.SerialPort serialPort) {
         this.serialPort = serialPort;
     }
@@ -358,7 +327,7 @@ public class JSerialPort implements SerialPort {
                 if (symlinkPorts.size() > 0) {
                     log.info("Adding symlink port {}", symlinkPorts);
                 }
-                
+
                 // Let the user add additional serial ports
                 String portnamePattern = System.getProperty("purejavacomm.portnamepattern");
                 if (portnamePattern != null) {
