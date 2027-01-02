@@ -233,6 +233,10 @@
         </li>
 
         <li>
+          <strong>Y</strong> <a href="../../hardware/ESU/index.shtml">ESU LokProgrammer</a> connection
+        </li>
+
+        <li>
           <strong>Z</strong> <a href="../../hardware/zimo/Zimo.shtml">ZimoMX-1</a>, IEEE802.15.4
           and Z21 connections
         </li>
